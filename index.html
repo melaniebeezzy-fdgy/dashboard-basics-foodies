@@ -6401,7 +6401,12 @@
           if (hasProj) {
             const py = y(pv), ph = padT + plotH - py;
             bars += `<rect x="${bx.toFixed(1)}" y="${py.toFixed(1)}" width="${bW.toFixed(1)}" height="${ph.toFixed(1)}" rx="2" fill="${s.color}" fill-opacity="0.28" stroke="${s.color}" stroke-opacity="0.7" stroke-width="1.2" stroke-dasharray="4 3"/>`;
-            bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(py - 6).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${s.labelColor || s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${pv.toFixed(1)}%</text>`;
+            // Si la etiqueta proyectada cae cerca de la línea/etiqueta de meta, se mueve al costado derecho de la barra.
+            const mm = metas[gi], myy = mm && mm.v != null ? y(mm.v) : null;
+            const near = myy != null && Math.abs((py - 6) - (myy - 5)) < 18;
+            const side = near && nS === 1;
+            const lx = side ? bx + bW + 4 : bx + bW / 2, ly = side ? py + 12 : py - 6;
+            bars += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${side ? "start" : "middle"}" font-size="${side ? 11 : 12}" font-weight="700" fill="${s.labelColor || s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${pv.toFixed(1)}%</text>`;
           }
           bars += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${s.color}"/>`;
           if (hasProj && bh > 26) bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(by + 16).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${s.innerText || "#fff"}">${v.toFixed(1)}%</text>`;
