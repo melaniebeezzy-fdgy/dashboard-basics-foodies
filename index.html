@@ -6401,11 +6401,11 @@
           if (hasProj) {
             const py = y(pv), ph = padT + plotH - py;
             bars += `<rect x="${bx.toFixed(1)}" y="${py.toFixed(1)}" width="${bW.toFixed(1)}" height="${ph.toFixed(1)}" rx="2" fill="${s.color}" fill-opacity="0.28" stroke="${s.color}" stroke-opacity="0.7" stroke-width="1.2" stroke-dasharray="4 3"/>`;
-            bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(py - 6).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${pv.toFixed(1)}%</text>`;
+            bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(py - 6).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${s.labelColor || s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${pv.toFixed(1)}%</text>`;
           }
           bars += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${s.color}"/>`;
-          if (hasProj && bh > 26) bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(by + 16).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${v.toFixed(1)}%</text>`;
-          else bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(by - 6).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="${s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${v.toFixed(1)}%</text>`;
+          if (hasProj && bh > 26) bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(by + 16).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${s.innerText || "#fff"}">${v.toFixed(1)}%</text>`;
+          else bars += `<text x="${(bx + bW / 2).toFixed(1)}" y="${(by - 6).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="${s.labelColor || s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${v.toFixed(1)}%</text>`;
         });
         bars += `<text x="${(gx + gW / 2).toFixed(1)}" y="${H - padB + 24}" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">${g}</text>`;
         const m = metas[gi];
@@ -6427,8 +6427,9 @@
         series: ["Q1", "Q2", "Q3", "Q4"].map((lab, i) => ({ label: lab, color: qColors[i], values: rows.map(r => r.q[i]), proj: i === 3 ? rows.map(r => r.p1) : null })),
       });
       const chart2 = groupedBarSVG({
-        groups: rows.map(r => r.name), metas, vbW: 470,
-        series: [{ label: "Q4 · Basics 2.0", color: "#276749", values: rows.map(r => r.q4_2), proj: rows.map(r => r.p2) }],
+        groups: rows.map(r => r.name), vbW: 470,
+        metas: metas.map(m => ({ ...m, color: "#133787" })),
+        series: [{ label: "Q4 · Basics 2.0", color: "#df99b9", innerText: "#12233f", labelColor: "#a8467a", values: rows.map(r => r.q4_2), proj: rows.map(r => r.p2) }],
       });
       // Cards OKR: cuántas cocinas están sobre su meta (Basics 2.0, nivel actual).
       const okrCard = (r) => {
