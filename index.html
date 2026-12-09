@@ -1466,6 +1466,7 @@
       cq3Kitchen: null,    // cocina expandida en Comparativo Q3
       cq3Sub: null,        // "cocina||subárea" seleccionada para ver preguntas
       cq3ShowPending: false,
+      globalMode: "all",   // Global: "all" = proyectado con todos los planes · "done" = solo lo ejecutado
       mxq3Group: null,     // tarjeta seleccionada en el análisis Q3→Q4 de México
       mxq3Open: {},        // áreas/básicos expandidos en ese análisis
       selectedKitchen: null,
@@ -6364,7 +6365,7 @@
     };
     // Cierre proyectado del Q por país: promedio de projectedScore (aplica los planes de acción
     // vigentes, sin despriorizados) sobre las cocinas del país, para la versión de Basics dada.
-    const _gProjectedScores = (c, ver) => {
+    const _gProjectedScores = (c, ver, mode = "all") => {
       const S = basicsStore()[c];
       const saved = { country: state.country, cityFilter: state.cityFilter, typeFilter: state.typeFilter };
       const prevFS = (window.FORM_SCORES || {})[c];
@@ -6375,12 +6376,12 @@
           window.FORM_SCORES[c] = Object.assign({}, prevFS, agg);
         }
         const ks = (COUNTRIES[c] && COUNTRIES[c].kitchens || []).filter(k => !isCPKitchen(k));
-        return ks.map(k => projectedScore(k, "all")).filter(x => x != null);
+        return ks.map(k => projectedScore(k, mode)).filter(x => x != null);
       } catch (e) { return []; }
       finally { Object.assign(state, saved); if (prevFS) window.FORM_SCORES[c] = prevFS; }
     };
-    const _gProjected = (c, ver) => { const v = _gProjectedScores(c, ver); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-    const groupedBarSVG = ({ groups, series, metas, vbW = 1000, maxBarW = 56 }) => {
+    const _gProjected = (c, ver, mode = "all") => { const v = _gProjectedScores(c, ver, mode); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const groupedBarSVG = ({ groups, series, metas, vbW = 1000, maxBarW = 56, projLabel = "Q4 proyectado" }) => {
       const W = vbW, H = 420, padL = 46, padR = 20, padT = 26, padB = 48;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const y = v => padT + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
@@ -6417,22 +6418,24 @@
         if (m && m.v != null) { const my = y(m.v); metaLines += `<line x1="${(gx + 6).toFixed(1)}" y1="${my}" x2="${(gx + gW - 6).toFixed(1)}" y2="${my}" stroke="${m.color}" stroke-width="2" stroke-dasharray="4 3"/><text x="${(gx + 2).toFixed(1)}" y="${my - 5}" text-anchor="start" font-size="10" font-weight="700" fill="${m.color}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">Meta ${m.v}%</text>`; }
       });
       const legend = series.map(s => `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:11px;color:#475569"><span style="width:11px;height:11px;border-radius:2px;background:${s.color};display:inline-block"></span>${s.label}</span>`).join("")
-        + (series.some(s => s.proj) ? `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:11px;color:#475569"><span style="width:11px;height:11px;border-radius:2px;background:${series.find(s => s.proj).color}33;border:1px dashed ${series.find(s => s.proj).color};display:inline-block"></span>Q4 proyectado</span>` : "");
+        + (series.some(s => s.proj) ? `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:11px;color:#475569"><span style="width:11px;height:11px;border-radius:2px;background:${series.find(s => s.proj).color}33;border:1px dashed ${series.find(s => s.proj).color};display:inline-block"></span>${projLabel}</span>` : "");
       const svgH = 330, minW = Math.round(vbW * (svgH / H));
       return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:${svgH}px;min-width:${minW}px;font-family:inherit"><rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>${grid}${bars}${metaLines}<line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="#cbd5e0"/></svg></div><div style="margin-top:6px;text-align:center">${legend}</div>`;
     };
     const renderGlobal = () => {
       const host = byId("global");
       const order = ["CO", "MX", "PE"];
-      const rows = order.map(c => { const h = GLOBAL_HISTORY[c]; return { c, name: h.name, meta: h.meta, metaColor: h.metaColor, q: [h.Q1, h.Q2, h.Q3, _gFsAvg(c, "1.0")], q4_2: _gFsAvg(c, "2.0"), p1: _gProjected(c, "1.0"), p2: _gProjected(c, "2.0") }; });
+      const gm = state.globalMode === "done" ? "done" : "all";
+      const projLabel = gm === "done" ? "Q4 con lo ejecutado" : "Q4 proyectado";
+      const rows = order.map(c => { const h = GLOBAL_HISTORY[c]; return { c, name: h.name, meta: h.meta, metaColor: h.metaColor, q: [h.Q1, h.Q2, h.Q3, _gFsAvg(c, "1.0")], q4_2: _gFsAvg(c, "2.0"), p1: _gProjected(c, "1.0", gm), p2: _gProjected(c, "2.0", gm) }; });
       const metas = rows.map(r => ({ v: r.meta, color: r.metaColor }));
       const qColors = ["#bcd6ea", "#6ea8cf", "#2f6ea8", "#12233f"];
       const chart1 = groupedBarSVG({
-        groups: rows.map(r => r.name), metas,
+        groups: rows.map(r => r.name), metas, projLabel,
         series: ["Q1", "Q2", "Q3", "Q4"].map((lab, i) => ({ label: lab, color: qColors[i], values: rows.map(r => r.q[i]), proj: i === 3 ? rows.map(r => r.p1) : null })),
       });
       const chart2 = groupedBarSVG({
-        groups: rows.map(r => r.name), vbW: 470,
+        groups: rows.map(r => r.name), vbW: 470, projLabel,
         metas: metas.map(m => ({ ...m, color: "#133787" })),
         series: [{ label: "Q4 · Basics 2.0", color: "#df99b9", innerText: "#12233f", labelColor: "#a8467a", values: rows.map(r => r.q4_2), proj: rows.map(r => r.p2) }],
       });
@@ -6442,14 +6445,14 @@
         const total = scores.length, over = scores.filter(s => s >= r.meta).length;
         const pct = total ? Math.round(over / total * 100) : 0;
         // Proyección al cierre del Q4 (con planes de acción): cocinas que quedarían ≥ meta.
-        const pScores = _gProjectedScores(r.c, "1.0");
+        const pScores = _gProjectedScores(r.c, "1.0", gm);
         const projOver = Math.max(over, pScores.filter(s => s >= r.meta).length);
         const projPct = total ? Math.round(projOver / total * 100) : 0;
         return `<article class="kpi" style="flex:1 1 180px;min-width:0;padding:12px 15px">
           <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:700;color:var(--dark-blue)">${r.name}</span><span style="font-size:10px;font-weight:650;color:${r.metaColor}">Meta ${r.meta}%</span></div>
           <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px;flex-wrap:wrap"><span style="font-size:28px;font-weight:750;color:${PALETTE.neutralText};line-height:1">${over}</span><span style="font-size:15px;color:var(--text-muted)">/ ${total}</span>
-            <span title="Cocinas proyectadas sobre la meta al cierre del Q4 (con planes de acción)" style="margin-left:auto;font-size:13px;font-weight:700;color:${PALETTE.neutralText};opacity:.7;border:1px dashed ${PALETTE.neutralText};border-radius:6px;padding:1px 6px">→ ${projOver} proy.</span></div>
-          <div style="font-size:10px;color:var(--text-muted)">cocinas ≥ meta · Basics 1.0 · proy. cierre Q4</div>
+            <span title="${gm === "done" ? "Cocinas sobre la meta sumando solo los planes ya ejecutados" : "Cocinas proyectadas sobre la meta al cierre del Q4 (con planes de acción)"}" style="margin-left:auto;font-size:13px;font-weight:700;color:${PALETTE.neutralText};opacity:.7;border:1px dashed ${PALETTE.neutralText};border-radius:6px;padding:1px 6px">→ ${projOver} ${gm === "done" ? "ejec." : "proy."}</span></div>
+          <div style="font-size:10px;color:var(--text-muted)">cocinas ≥ meta · Basics 1.0 · ${gm === "done" ? "con planes ejecutados" : "proy. cierre Q4"}</div>
           <div style="position:relative;margin-top:8px;height:18px;border-radius:999px;background:#f1ece2;overflow:hidden">
             <div style="position:absolute;left:0;top:0;height:100%;width:${projPct}%;background:${PALETTE.neutral};opacity:.4;border-radius:999px"></div>
             <div style="position:absolute;left:0;top:0;height:100%;width:${pct}%;background:${PALETTE.neutral};border-radius:999px"></div>
@@ -6461,6 +6464,10 @@
       host.innerHTML = `
         <h2 style="margin:2px 0 6px;font-size:25px;font-weight:700;color:var(--dark-blue)">🌐 Básicos de Cocinas</h2>
         <div class="info" style="margin:0 0 14px;font-size:14px">OKR: <strong>100% de las cocinas sobre su meta</strong> · COL &gt;95% · MEX &gt;90% · PER &gt;80%.</div>
+        <div style="display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap">
+          <span style="font-size:12px;font-weight:650;color:var(--text-muted)">Vista:</span>
+          ${[["all", "Proyectado (todos los planes)"], ["done", "Ejecutado"]].map(([v, l]) => `<button type="button" data-global-mode="${v}" style="cursor:pointer;font:inherit;font-size:12px;font-weight:650;padding:5px 12px;border-radius:999px;border:1px solid ${gm === v ? "var(--dark-blue)" : "#cbd5e0"};background:${gm === v ? "var(--dark-blue)" : "#fff"};color:${gm === v ? "#fff" : "#475569"}">${l}</button>`).join("")}
+        </div>
         ${okrCards}
         <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:stretch">
           <article class="panel" style="flex:1.8 1 520px;min-width:0">
@@ -6472,7 +6479,7 @@
             ${chart2}
           </article>
         </div>
-        <div class="hint" style="margin-top:8px">Barra traslúcida = cierre proyectado del Q4 si se ejecutan los planes de acción vigentes (sin despriorizados). Solo se dibuja cuando supera el nivel actual.</div>`;
+        <div class="hint" style="margin-top:8px">${gm === "done" ? "Barra traslúcida = avance del Q4 sumando solo los planes de acción ya ejecutados (Ejecutado/Cerrado/Realizado)." : "Barra traslúcida = cierre proyectado del Q4 si se ejecutan los planes de acción vigentes (sin despriorizados)."} Solo se dibuja cuando supera el nivel actual.</div>`;
     };
 
     const _updateChrome = () => {
@@ -6565,6 +6572,12 @@
         if (state.cq3Kitchen === name) { state.cq3Kitchen = null; state.cq3Sub = null; }
         else { state.cq3Kitchen = name; state.cq3Sub = null; }
         renderComparativoQ3();
+        return;
+      }
+      const gModeEl = event.target.closest("[data-global-mode]");
+      if (gModeEl) {
+        state.globalMode = gModeEl.dataset.globalMode === "done" ? "done" : "all";
+        renderGlobal();
         return;
       }
       const mxGrpEl = event.target.closest("[data-mxq3-group]");
