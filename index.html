@@ -8337,6 +8337,7 @@
       const msg = byId("apiMsg");
       button.disabled = true;
       button.innerHTML = "<span>&#x21bb;</span><span>Cargando...</span>";
+      clearTimeout(window.__apiMsgTimer);
       msg.style.display = "block";
       msg.textContent = "Conectando con Google Sheets... puede tardar hasta 2 minutos si Google responde lento.";
       try {
@@ -8384,6 +8385,8 @@
         const dotStr  = dotCocinas > 0 ? `% Dot MX: ${dotCocinas} cocinas` : "";
         const fixStr  = `Fixes (${totalPlanes} total): ${window.LAST_FIX_SYNC_STATUS || `MX ${fixes.MX.length}, CO ${fixes.CO.length}, PE ${fixes.PE.length}, CP ${(fixes.CP || []).length}`}`;
         msg.textContent = `${statusIcon} ${[detailStatus, formStr, fixStr, dotStr, cpStr].filter(Boolean).join(" · ")} · ${now}.${hint}`;
+        // El detalle desaparece a los 5 s (si hubo advertencia se deja visible).
+        if (statusIcon === "✅") { clearTimeout(window.__apiMsgTimer); window.__apiMsgTimer = setTimeout(() => { msg.style.display = "none"; }, 5000); }
 
       } catch (error) {
         msg.innerHTML = `⚠️ No se pudo actualizar desde Google Sheets. Revisa tu conexión y que el Sheet esté compartido como <strong>"Cualquiera con el enlace: Lector"</strong>. <button type="button" id="retrySyncBtn" style="margin-left:8px;padding:3px 10px;font-size:11px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);cursor:pointer">Reintentar</button> <span style="color:var(--text-muted)">(${error.message})</span>`;
