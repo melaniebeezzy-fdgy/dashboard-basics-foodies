@@ -8408,15 +8408,19 @@
 
     // Auto-sync al cargar: si los datos tienen más de 1 hora o no hay sync guardado,
     // sincroniza automáticamente con Google Sheets sin que el usuario tenga que hacer clic.
-    (async () => {
+    // Sincronización automática: al abrir la página, cada 5 min mientras la pestaña esté visible,
+    // y al volver a la pestaña si pasaron más de 5 min. El botón sigue disponible para forzarla.
+    const AUTO_SYNC_MS = 5 * 60 * 1000;
+    const autoSyncIfStale = () => {
+      const btn = byId("syncBtn");
+      if (!btn || btn.disabled || document.hidden) return;
       const saved = syncStorage.read();
-      const lastSync = saved?.lastSyncAt ? new Date(saved.lastSyncAt) : null;
-      const hoursSince = lastSync ? (Date.now() - lastSync.getTime()) / 36e5 : Infinity;
-      if (hoursSince > 1) {
-        await new Promise(r => setTimeout(r, 800)); // esperar render inicial
-        byId("syncBtn").click();
-      }
-    })();
+      const last = saved?.lastSyncAt ? new Date(saved.lastSyncAt).getTime() : 0;
+      if (Date.now() - last >= AUTO_SYNC_MS - 5000) btn.click();
+    };
+    setTimeout(() => { const b = byId("syncBtn"); if (b && !b.disabled) b.click(); }, 800);
+    setInterval(autoSyncIfStale, AUTO_SYNC_MS);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) autoSyncIfStale(); });
   </script>
 </body>
 </html>
